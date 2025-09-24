@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ESP32 DHT11 Dashboard</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #74ebd5, #ACB6E5);
+      color: #333;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      min-height: 100vh;
+      padding: 30px;
+      margin: 0;
+    }
+
+    h1 {
+      margin-bottom: 20px;
+      color: #fff;
+      text-shadow: 2px 2px 5px rgba(0,0,0,0.2);
+    }
+
+    .card {
+      background: rgba(255, 255, 255, 0.85);
+      border-radius: 15px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+      padding: 30px 50px;
+      margin: 10px;
+      text-align: center;
+      min-width: 250px;
+      transition: transform 0.2s;
+    }
+
+    .card:hover {
+      transform: scale(1.05);
+    }
+
+    .value {
+      font-size: 2.5em;
+      font-weight: bold;
+      margin-top: 10px;
+    }
+
+    #status {
+      margin-top: 20px;
+      font-style: italic;
+      color: #fff;
+      text-shadow: 1px 1px 2px rgba(0,0,0,0.3);
+    }
+
+    .temp { color: #ff4500; }
+    .hum { color: #1e90ff; }
+
+    @media (max-width: 600px) {
+      .card {
+        padding: 20px 30px;
+      }
+      .value {
+        font-size: 2em;
+      }
+    }
+  </style>
+</head>
+<body>
+  <h1>ESP32 DHT11 IoT Dashboard</h1>
+
+  <div class="card">
+    <div>Temperature</div>
+    <div class="value temp" id="temp">--</div>
+    <div>°C</div>
+  </div>
+
+  <div class="card">
+    <div>Humidity</div>
+    <div class="value hum" id="hum">--</div>
+    <div>%</div>
+  </div>
+
+  <div id="status">Fetching data...</div>
+
+  <script>
+    const channelId = "3088180";
+    const readApiKey = "DL9JW7E68US14RU7";
+
+    async function fetchData() {
+      const url = `https://api.thingspeak.com/channels/${channelId}/feeds.json?api_key=${readApiKey}&results=1`;
+      try {
+        const response = await fetch(url);
+        console.log(response);
+        if (!response.ok) throw new Error(`HTTP error! Status: ${response.status}`);
+        
+        const data = await response.json();
+        const feed = data.feeds[0];
+
+        if (!feed.field1 || !feed.field2) throw new Error("No data available in fields");
+
+        document.getElementById("temp").textContent = feed.field1;
+        document.getElementById("hum").textContent = feed.field2;
+        document.getElementById("status").textContent = `Last updated: ${new Date(feed.created_at).toLocaleTimeString()}`;
+      } catch (error) {
+        console.error("Error fetching ThingSpeak data:", error);
+        document.getElementById("status").textContent = "⚠️ Error fetching data. Retrying...";
+        document.getElementById("temp").textContent = "--";
+        document.getElementById("hum").textContent = "--";
+      }
+    }
+
+    // Initial fetch and periodic update every 20 seconds
+    fetchData();
+    setInterval(fetchData, 20000);
+  </script>
+</body>
+</html>
